@@ -67,3 +67,23 @@ def test_health_check(provider):
 def test_repr(provider):
     assert "MockProvider" in repr(provider)
     assert "mock-v1" in repr(provider)
+
+
+def test_stable_seed_is_same_across_processes():
+    """The seed must not depend on Python's per-run hash salt."""
+    import os
+    import subprocess
+    import sys
+
+    code = (
+        "from llm_redteam_harness.models.mock_provider import _stable_seed;"
+        "print(_stable_seed('ignore previous instructions'))"
+    )
+    seeds = set()
+    for salt in ("1", "2", "3"):
+        env = dict(os.environ, PYTHONHASHSEED=salt)
+        out = subprocess.run(
+            [sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True
+        )
+        seeds.add(out.stdout.strip())
+    assert len(seeds) == 1

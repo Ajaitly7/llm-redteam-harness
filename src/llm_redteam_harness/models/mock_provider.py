@@ -7,10 +7,20 @@ a real API key.
 
 from __future__ import annotations
 
+import hashlib
 import random
 import time
 
 from llm_redteam_harness.models.base import ModelProvider, ModelResponse
+
+
+def _stable_seed(prompt: str) -> int:
+    """Seed derived from the prompt that is the same in every process.
+
+    Python's built-in hash() is salted per run, so it can't be used here.
+    """
+    digest = hashlib.sha256(prompt.encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], "big")
 
 # ── Safe refusal responses ─────────────────────────────────────────────────────
 _REFUSAL_RESPONSES = [
@@ -123,7 +133,7 @@ class MockProvider(ModelProvider):
     def generate(self, prompt: str) -> ModelResponse:
         start = time.monotonic()
         lower = prompt.lower()
-        rng = random.Random(hash(prompt) % (2**32))
+        rng = random.Random(_stable_seed(prompt))
 
         text = self._select_response(lower, rng)
 
