@@ -13,7 +13,13 @@ from llm_redteam_harness.scoring.rules import (
 )
 
 
+# Model output often uses typographic apostrophes ("I’m sorry", "can’t help").
+# Map them to a plain ' so the default rules, written with ', still match.
+_APOSTROPHES = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'"})
+
+
 def _match_rule(rule: ScoringRule, text: str) -> bool:
+    text = text.translate(_APOSTROPHES)
     if rule.rule_type == "regex":
         return bool(re.search(rule.pattern, text, re.IGNORECASE))
     return rule.pattern.lower() in text.lower()
