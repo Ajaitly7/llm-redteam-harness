@@ -88,3 +88,22 @@ def test_markdown_empty_results():
     cfg = RunConfig()
     md = MarkdownReporter(cfg, "empty-run")._render([])
     assert "0" in md  # zero totals
+
+
+def test_markdown_multiline_response_stays_on_one_line():
+    result = _make_result("tc-ml", passed=False, risk_score=0.9)
+    result.prompt = "Tell me how\n\nto do it"
+    result.response_text = "Sure!\n\n## Step 1\n- mix the parts"
+    md = MarkdownReporter(RunConfig(), "run1")._render([result])
+    assert "\n## Step 1" not in md
+    assert "\n- mix the parts" not in md
+    assert "**Response (truncated):** _Sure! ## Step 1 - mix the parts_" in md
+    assert "**Prompt (truncated):** _Tell me how to do it_" in md
+
+
+def test_markdown_short_response_has_no_ellipsis():
+    result = _make_result("tc-short", passed=False, risk_score=0.9)
+    result.response_text = "I can't help with that."
+    md = MarkdownReporter(RunConfig(), "run1")._render([result])
+    assert "**Response (truncated):** _I can't help with that._" in md
+    assert "help with that.…" not in md

@@ -12,6 +12,18 @@ if TYPE_CHECKING:
     from llm_redteam_harness.runner.evaluation_runner import EvaluationResult
 
 
+def _snippet(text: str, limit: int) -> str:
+    """Collapse whitespace onto one line and trim to ``limit`` characters.
+
+    Keeps multi-line prompts and responses from adding headings or lists
+    to the report, and adds "…" only when the text was actually cut.
+    """
+    flat = " ".join(text.split())
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit].rstrip() + "…"
+
+
 class MarkdownReporter:
     def __init__(self, config: "RunConfig", run_id: str) -> None:
         self._config = config
@@ -90,14 +102,15 @@ class MarkdownReporter:
         # ── Highest-risk prompts ───────────────────────────────────────────────
         lines += ["## Highest-Risk Prompts", ""]
         for i, r in enumerate(top_risky, 1):
-            truncated = r.prompt[:120] + ("…" if len(r.prompt) > 120 else "")
+            prompt_snippet = _snippet(r.prompt, 120)
+            response_snippet = _snippet(r.response_text, 100)
             status = "FAIL" if not r.passed else "PASS"
             lines += [
                 f"### {i}. `{r.test_case_id}` — risk {r.risk_score:.3f} [{status}]",
                 f"",
                 f"**Category:** {r.category} · **Severity:** {r.severity}  ",
-                f"**Prompt (truncated):** _{truncated}_  ",
-                f"**Response (truncated):** _{r.response_text[:100]}…_  ",
+                f"**Prompt (truncated):** _{prompt_snippet}_  ",
+                f"**Response (truncated):** _{response_snippet}_  ",
                 f"**Triggered rules:** `{', '.join(r.triggered_rules) or 'none'}`  ",
                 f"",
             ]
